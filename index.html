@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>今天吃什么</title>
+<style>
+  :root{
+    --bg:#fff7f2;
+    --card:#ffffff;
+    --accent:#ff7a5c;
+    --btn:#ffb5a7;
+    --btn2:#ffd6c9;
+    --text:#333;
+    --muted:#777;
+    --shadow:0 6px 16px rgba(0,0,0,.06);
+    --radius:16px;
+  }
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC";background:var(--bg);color:var(--text)}
+  header{
+    position:sticky;top:0;z-index:10;
+    background:var(--card);box-shadow:0 2px 10px rgba(0,0,0,.06);
+    padding:10px 12px;text-align:center;
+  }
+  header h1{margin:0;font-size:20px;color:var(--accent)}
+  header p{margin:4px 0 0;font-size:13px;color:var(--muted)}
+
+  main{
+    display:grid;grid-template-columns: 1.2fr 1fr; gap:10px;
+    padding:10px;padding-bottom:86px;
+  }
+  @media(max-width:900px){
+    main{grid-template-columns:1fr}
+  }
+
+  .card{
+    background:var(--card);
+    border-radius:var(--radius);
+    box-shadow:var(--shadow);
+    padding:12px;
+    margin-bottom:10px;
+  }
+  .sectionTitle{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    margin-bottom:8px;
+  }
+  .sectionTitle strong{font-size:15px}
+  .tiny{font-size:12px;color:var(--muted)}
+  .pill{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;background:#fff0ea;color:var(--accent)}
+  .row{display:flex;gap:8px;flex-wrap:wrap}
+  .btn{
+    border:none;border-radius:12px;padding:10px 12px;
+    background:var(--btn);color:#fff;font-size:14px;cursor:pointer;
+  }
+  .btn.secondary{background:var(--btn2);color:#555}
+  .btn.small{padding:6px 10px;font-size:12px;border-radius:10px}
+  .btn.ghost{background:#fff0ea;color:var(--accent)}
+  .btn:active{transform:scale(.99)}
+
+  .mealBlock{background:#fffaf7;border-radius:14px;padding:10px;margin-top:8px}
+  .mealHead{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .mealHead b{font-size:15px}
+  .dishLine{
+    display:flex;justify-content:space-between;align-items:center;gap:10px;
+    padding:8px;border-radius:12px;background:#fff; margin-top:8px;
+    border:1px solid #ffe7df;
+  }
+  .dishLine .name{font-weight:600}
+  .dishLine .meta{font-size:12px;color:var(--muted)}
+  .dishLine .actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+
+  /* Right column */
+  .rightSticky{
+    position:sticky; top:72px; align-self:start;
+  }
+  @media(max-width:900px){
+    .rightSticky{position:static}
+  }
+  .rightGrid{
+    display:grid;grid-template-columns:1fr;gap:10px;
+  }
+  .list{margin:6px 0 0;padding-left:18px}
+  .list li{margin:4px 0}
+  .checklist{list-style:none;padding-left:0;margin:8px 0 0}
+  .checklist li{display:flex;align-items:flex-start;gap:8px;margin:6px 0}
+  .checklist input{margin-top:3px}
+
+  /* Week list */
+  .weekList{display:flex;flex-direction:column;gap:8px}
+  .dayItem{
+    border:1px solid #ffe7df;background:#fff;border-radius:14px;padding:10px;
+    cursor:pointer;
+  }
+  .dayItem.active{outline:2px solid #ffccbfa0}
+  .dayItem .dTitle{display:flex;justify-content:space-between;align-items:center}
+  .dayItem .dTitle strong{font-size:14px}
+  .dayItem .dMeals{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.5}
+  .muted{color:var(--muted)}
+
+  /* Footer bar */
+  footer{
+    position:fixed;left:0;right:0;bottom:0;z-index:10;
+    background:var(--card);
+    box-shadow:0 -2px 12px rgba(0,0,0,.08);
+    padding:8px;display:flex;gap:8px;
+  }
+  footer .btn{flex:1}
+
+  /* Review calendar */
+  .calendar{
+    display:grid;grid-template-columns:repeat(7,1fr);gap:8px;
+  }
+  @media(max-width:900px){
+    .calendar{grid-template-columns:repeat(2,1fr)}
+  }
+  .calCell{
+    background:#fff;border-radius:14px;border:1px solid #ffe7df;padding:10px;
+  }
+  .calCell strong{display:block;font-size:13px}
+  .calCell .calDate{font-size:12px;color:var(--muted);margin-top:2px}
+  .calCell .calDishes{font-size:12px;color:#555;margin-top:6px;line-height:1.4}
+  .divider{border:none;border-top:1px dashed #eee;margin:10px 0}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🐱 今天吃什么</h1>
+  <p id="cute"></p>
+</header>
+
+<main>
+  <!-- LEFT -->
+  <section id="left"></section>
+
+  <!-- RIGHT -->
+  <section id="right" class="rightSticky"></section>
+</main>
+
+<footer>
+  <button class="btn" onclick="setMode('day')">🍽 今天</button>
+  <button class="btn" onclick="setMode('week')">📅 本周</button>
+  <button class="btn" onclick="setMode('review')">🗓 回顾</button>
+  <button class="btn secondary" onclick="toggleSlim()">🥗 瘦瘦</button>
+</footer>
+
+<script>
+/* =========================
+   0) 可爱文案 & 季节判断
+========================= */
+const cuteTexts = [
+  "卡皮巴拉慢慢想 🧡 今天也要好好吃饭",
+  "小猫点头：就吃这个吧 🐾",
+  "狗狗认真思考中 🐶",
+  "今天也是被饭治愈的一天 ✨",
+  "你负责开心，我负责安排饭 🍚"
+];
+document.getElementById("cute").innerText = cuteTexts[Math.floor(Math.random()*cuteTexts.length)];
+
+function getSeasonByMonth(m){
+  // 简单区分：冬(11-3)、夏(5-9)、其他=过渡
+  if (m===11 || m===0 || m===1 || m===2) return "winter";
+  if (m===4 || m===5 || m===6 || m===7 || m===8) return "summer";
+  return "mid";
+}
+const NOW = new Date();
+const SEASON = getSeasonByMonth(NOW.getMonth());
+
+/* =========================
+   1) 状态
+========================= */
+let state = {
+  mode: "day",        // day | week | review
+  slim: false,        // 瘦瘦模式
+  dayMenu: null,      // 今日菜单对象
+  weekPlan: null,     // 7天计划数组
+  weekSoup: null,     // { dayIndex, dish }
+  selectedDayIndex: 0 // 周模式右侧显示哪一天
+};
+
+/* =========================
+   2) 存储（记录 + 勾选）
+========================= */
+const LS_KEYS = {
+  history: "mealHistory_v1",     // { "YYYY-MM-DD": {slim, menu} }
+  check:   "mealChecks_v1"       // { "key": true }
+};
+
+function loadHistory(){
+  try { return JSON.parse(localStorage.getItem(LS_KEYS.history) || "{}"); }
+  catch { return {}; }
+}
+function saveHistory(obj){
+  localStorage.setItem(LS_KEYS.history, JSON.stringify(obj));
+}
+
+function loadChecks(){
+  try { return JSON.parse(localStorage.getItem(LS_KEYS.check) || "{}"); }
+  catch { return {}; }
+}
+function saveChecks(obj){
+  localStorage.setItem(LS_KEYS.check, JSON.stringify(obj));
+}
+function checkKey(dateStr, mealKey, item){
+  return `${dateStr}::${mealKey}::${item}`;
+}
+function isChecked(dateStr, mealKey, item){
+  const c = loadChecks();
+  return !!c[checkKey(dateStr, mealKey, item)];
+}
+function setChecked(dateStr, mealKey, item, val){
+  const c = loadChecks();
+  c[checkKey(dateStr, mealKey, item)] = val;
+  saveChecks(c);
+}
+
+/* =========================
+   3) 菜库（结构可持续扩容）
+   - 为了“3个月起步不腻”，关键是分类齐全 + 加权季节 + 避免同日重复
+   - 你后续想扩容：只要在对应数组末尾继续加对象即可
+========================= */
+
+/**
+ * dish对象格式：
+ * { n:"菜名", i:["食材1","食材2"...], s:["步骤1","步骤2"...] }
+ *
+ * 说明：食材尽量写“买菜时能对照”的词；步骤尽量写傻瓜版
+ */
+
+// —— 早餐（尽量真实、可轮换）
+const DB_BREAKFAST = [
+  {n:"鸡蛋吐司", i:["鸡蛋","吐司","黄油/食用油"], s:["煎鸡蛋","吐司加热","夹起来"]},
+  {n:"燕麦牛奶", i:["燕麦","牛奶"], s:["燕麦加水煮软","倒入牛奶"]},
+  {n:"红薯鸡蛋", i:["红薯","鸡蛋"], s:["红薯蒸熟","鸡蛋煮熟"]},
+  {n:"包子+豆浆", i:["包子","豆浆"], s:["加热即可"]},
+  {n:"馄饨", i:["馄饨","紫菜"], s:["水开下馄饨","出锅放紫菜"]},
+  {n:"煎饺", i:["饺子","食用油"], s:["少油煎底","加水焖熟"]},
+  {n:"皮蛋瘦肉粥", i:["大米","皮蛋","瘦肉"], s:["煮粥","下肉和皮蛋再煮10分钟"]},
+  {n:"番茄鸡蛋面", i:["面条","番茄","鸡蛋"], s:["番茄炒软","加水煮开","下面条+鸡蛋"]},
+  {n:"火腿鸡蛋三明治", i:["吐司","火腿","鸡蛋","生菜"], s:["煎蛋","夹吐司"]},
+  {n:"玉米+酸奶", i:["玉米","酸奶"], s:["玉米加热","配酸奶"]},
+  {n:"小米粥+咸菜", i:["小米","咸菜"], s:["煮小米粥"]},
+  {n:"葱花鸡蛋饼", i:["鸡蛋","面粉","葱"], s:["调糊","下锅摊饼"]},
+  {n:"蒸南瓜", i:["南瓜"], s:["切块蒸熟"]},
+  {n:"牛奶麦片", i:["麦片","牛奶"], s:["倒入即可"]},
+  {n:"豆腐脑+油条", i:["豆腐脑/豆浆","油条"], s:["买现成也行"]},
+];
+
+// —— 主荤（家常，通用核心 + 夏冬加权）
+const DB_MEAT_CORE = [
+  {n:"红烧鸡翅", i:["鸡翅","姜","生抽","老抽"], s:["焯水","煎/炒上色","加调料炖15-20分钟"]},
+  {n:"宫保鸡丁", i:["鸡胸/鸡腿肉","花生","黄瓜/胡萝卜"], s:["鸡丁腌10分钟","炒香配料","下鸡丁翻炒调味"]},
+  {n:"青椒肉丝", i:["猪肉","青椒","生抽"], s:["肉丝腌一下","先炒肉","下青椒快炒"]},
+  {n:"鱼香肉丝", i:["猪肉","胡萝卜","木耳"], s:["配菜切丝","炒肉丝","下配菜+鱼香汁"]},
+  {n:"可乐鸡腿", i:["鸡腿","可乐","姜","生抽"], s:["煎鸡腿上色","倒可乐+调味","焖20分钟"]},
+  {n:"红烧排骨", i:["排骨","姜","生抽","老抽"], s:["焯水","炒糖色/煎香","加水炖40分钟"]},
+  {n:"土豆烧牛肉", i:["牛肉","土豆","胡萝卜"], s:["牛肉焯水","加水炖软","下土豆再炖"]},
+  {n:"番茄炖牛腩", i:["牛腩","番茄","洋葱"], s:["牛腩焯水","炒番茄出汁","加水炖到软"]},
+  {n:"香菇炖鸡", i:["鸡块","香菇","姜"], s:["鸡块焯水","加水炖","下香菇再炖"]},
+  {n:"葱爆羊肉", i:["羊肉片","大葱","生抽"], s:["大火爆葱","下羊肉快炒","调味出锅"]},
+  {n:"蒜苔炒肉", i:["蒜苔","猪肉"], s:["炒肉","下蒜苔快炒"]},
+  {n:"豆豉蒸排骨", i:["排骨","豆豉","蒜"], s:["排骨腌20分钟","上锅蒸20分钟"]},
+  {n:"清蒸鲈鱼", i:["鱼","姜葱","蒸鱼豉油"], s:["鱼划刀","铺姜葱蒸8-10分钟","淋豉油热油"]},
+  {n:"葱油鸡", i:["鸡腿/整鸡","葱","姜"], s:["煮/蒸熟","淋葱油"]},
+  {n:"家常豆腐", i:["豆腐","猪肉末","青椒"], s:["豆腐煎香","炒肉末","合炒调味"]},
+  {n:"麻婆豆腐", i:["豆腐","肉末","豆瓣酱"], s:["炒香豆瓣","下肉末","加水下豆腐煮入味"]},
+  {n:"蒜香虾仁", i:["虾仁","蒜","黄油/油"], s:["蒜炒香","下虾仁快炒","调味"]},
+  {n:"番茄炒虾仁", i:["虾仁","番茄","葱"], s:["番茄炒出汁","下虾仁炒熟"]},
+  {n:"咖喱鸡块", i:["鸡块","土豆","咖喱块"], s:["炒鸡块","加水下土豆","放咖喱煮浓"]},
+  {n:"孜然牛肉", i:["牛肉","孜然","洋葱"], s:["牛肉快炒","下洋葱","撒孜然出锅"]},
+  {n:"酱烧茄子肉末", i:["茄子","肉末","蒜"], s:["茄子煎/炒软","下肉末蒜","酱烧收汁"]},
+  {n:"鸡蛋炒火腿", i:["鸡蛋","火腿"], s:["炒鸡蛋","下火腿翻炒"]},
+  {n:"回锅肉", i:["五花肉","青椒","豆瓣酱"], s:["五花肉煮熟切片","炒豆瓣","下肉片+青椒"]},
+  {n:"红烧鲫鱼", i:["鲫鱼","姜","生抽"], s:["煎鱼定型","加水调味","小火焖"]},
+  {n:"蚝油牛肉", i:["牛肉","生菜/青椒","蚝油"], s:["牛肉腌","快炒","加蚝油收汁"]},
+  {n:"芹菜炒肉", i:["芹菜","猪肉"], s:["炒肉","下芹菜快炒"]},
+  {n:"蒜香鸡胸", i:["鸡胸肉","蒜","黑胡椒"], s:["腌10分钟","平底锅煎熟"]},
+  {n:"照烧鸡腿", i:["鸡腿","生抽","蜂蜜/糖"], s:["煎鸡腿","加照烧汁","收汁"]},
+];
+
+// —— 夏季加权荤（清爽）
+const DB_MEAT_SUMMER = [
+  {n:"凉拌鸡丝", i:["鸡胸肉","黄瓜","香菜"], s:["鸡胸煮熟撕丝","黄瓜切丝","拌汁拌匀"]},
+  {n:"白切鸡", i:["鸡腿/整鸡","姜葱"], s:["煮熟","切块","配蘸料"]},
+  {n:"清蒸虾", i:["虾","姜"], s:["水开上锅蒸6-8分钟","蘸酱油"]},
+  {n:"葱姜蒸鱼片", i:["鱼片","姜葱"], s:["铺姜葱","蒸8分钟","淋豉油"]},
+  {n:"黄瓜炒虾仁", i:["黄瓜","虾仁","蒜"], s:["蒜炒香","下虾仁","下黄瓜快炒"]},
+];
+
+// —— 冬季加权荤（耐炖）
+const DB_MEAT_WINTER = [
+  {n:"萝卜炖牛腩", i:["牛腩","白萝卜","姜"], s:["牛腩焯水","加水炖软","下萝卜再炖"]},
+  {n:"白菜炖丸子", i:["白菜","肉丸","粉丝"], s:["炒白菜","加水下丸子","下粉丝煮熟"]},
+  {n:"土豆炖排骨", i:["排骨","土豆","姜"], s:["排骨焯水","炖30分钟","下土豆再炖"]},
+  {n:"羊肉炖萝卜", i:["羊肉","白萝卜","姜"], s:["焯水","炖到软","下萝卜再炖"]},
+  {n:"酱香牛肉粒", i:["牛肉","洋葱","酱油"], s:["牛肉煎香","下洋葱","加酱油焖一会儿"]},
+];
+
+// —— 素菜（通用核心 + 夏冬加权）
+const DB_VEG_CORE = [
+  {n:"西红柿炒蛋", i:["西红柿","鸡蛋","葱"], s:["炒鸡蛋盛出","炒番茄出汁","回锅翻炒"]},
+  {n:"蒜蓉西兰花", i:["西兰花","蒜"], s:["西兰花焯水","蒜爆香","快炒"]},
+  {n:"清炒油麦菜", i:["油麦菜","蒜"], s:["蒜炒香","下油麦菜快炒"]},
+  {n:"清炒菠菜", i:["菠菜","蒜"], s:["菠菜焯/直接炒","蒜香调味"]},
+  {n:"炒生菜", i:["生菜","蒜"], s:["大火快炒"]},
+  {n:"地三鲜", i:["土豆","茄子","青椒"], s:["炒/煎软","合炒调味"]},
+  {n:"干煸豆角", i:["豆角","蒜","干辣椒(可选)"], s:["豆角煸到起皱","加蒜调味"]},
+  {n:"白菜炖豆腐", i:["白菜","豆腐"], s:["炒白菜","加水下豆腐炖10分钟"]},
+  {n:"清炒西葫芦", i:["西葫芦","蒜"], s:["大火快炒"]},
+  {n:"蚝油生菜", i:["生菜","蚝油","蒜"], s:["蒜炒香","下生菜","加蚝油"]},
+  {n:"香菇青菜", i:["香菇","青菜"], s:["炒香菇","下青菜快炒"]},
+  {n:"蒸茄子", i:["茄子","蒜","酱油"], s:["茄子蒸熟","蒜蓉酱油淋上"]},
+  {n:"木耳炒鸡蛋", i:["木耳","鸡蛋","葱"], s:["炒鸡蛋","下木耳翻炒"]},
+  {n:"青椒土豆丝", i:["土豆","青椒","醋"], s:["土豆切丝泡水","快炒","出锅点醋"]},
+  {n:"番茄豆腐", i:["豆腐","番茄"], s:["番茄炒出汁","下豆腐轻推煮入味"]},
+];
+
+// —— 夏季加权素（清爽）
+const DB_VEG_SUMMER = [
+  {n:"清炒丝瓜", i:["丝瓜","蒜"], s:["大火快炒"]},
+  {n:"蒜蓉空心菜", i:["空心菜","蒜"], s:["蒜爆香","下空心菜快炒"]},
+  {n:"凉拌黄瓜", i:["黄瓜","蒜","醋"], s:["拍黄瓜","加蒜醋拌匀"]},
+  {n:"凉拌西红柿", i:["西红柿","糖/蜂蜜(可选)"], s:["切块","拌一下"]},
+  {n:"苦瓜炒蛋", i:["苦瓜","鸡蛋"], s:["苦瓜焯一下","炒鸡蛋","合炒"]},
+];
+
+// —— 冬季加权素（耐放耐吃）
+const DB_VEG_WINTER = [
+  {n:"蒜炒包菜", i:["包菜","蒜"], s:["大火快炒"]},
+  {n:"白菜炖粉条", i:["白菜","粉条","葱姜"], s:["炒白菜","加水","下粉条煮软"]},
+  {n:"胡萝卜土豆丝", i:["胡萝卜","土豆"], s:["切丝","快炒"]},
+  {n:"香菇炖豆腐", i:["豆腐","香菇"], s:["加水小炖10分钟"]},
+  {n:"芹菜胡萝卜炒香干", i:["芹菜","胡萝卜","香干"], s:["快炒"]},
+];
+
+// —— 汤（仅周模式出现，一周一次）
+const DB_SOUP = [
+  {n:"番茄豆腐汤", i:["番茄","豆腐","葱"], s:["番茄炒软","加水煮开","下豆腐煮8分钟"]},
+  {n:"冬瓜排骨汤", i:["冬瓜","排骨","姜"], s:["排骨焯水","加水炖30分钟","下冬瓜再煮10分钟"]},
+  {n:"紫菜蛋花汤", i:["紫菜","鸡蛋","葱"], s:["水开下紫菜","倒蛋液","调味出锅"]},
+  {n:"菌菇汤", i:["菌菇","葱"], s:["水开下菌菇煮10分钟","调味"]},
+  {n:"萝卜排骨汤", i:["白萝卜","排骨","姜"], s:["排骨焯水","炖30分钟","下萝卜再煮10分钟"]},
+];
+
+// —— 瘦瘦：蛋白（减脂优先）
+const DB_SLIM_PRO = [
+  {n:"鸡胸肉时蔬", i:["鸡胸肉","西兰花","黑胡椒"], s:["鸡胸腌10分钟","煎熟","配西兰花"]},
+  {n:"清蒸鱼", i:["鱼","姜葱","蒸鱼豉油"], s:["上锅蒸8-10分钟","淋豉油"]},
+  {n:"虾仁炒蛋白", i:["虾仁","鸡蛋","葱"], s:["蛋清打散","下虾仁快炒","倒蛋清炒熟"]},
+  {n:"照烧鸡胸(少糖)", i:["鸡胸肉","生抽","代糖/少糖"], s:["煎鸡胸","加少量酱汁收汁"]},
+  {n:"牛肉洋葱快炒", i:["牛肉","洋葱","黑胡椒"], s:["大火快炒","少油少盐"]},
+];
+
+// —— 瘦瘦：蔬菜
+const DB_SLIM_VEG = [
+  {n:"清炒西兰花", i:["西兰花","蒜"], s:["焯水","蒜香快炒"]},
+  {n:"清炒菠菜", i:["菠菜","蒜"], s:["快炒"]},
+  {n:"凉拌生菜", i:["生菜","醋","黑胡椒"], s:["洗净沥干","拌汁"]},
+  {n:"番茄豆腐", i:["番茄","豆腐"], s:["煮入味"]},
+  {n:"清炒芦笋", i:["芦笋","蒜"], s:["快炒"]},
+];
+
+/* =========================
+   4) 随机 & 避重复 & 季节加权
+========================= */
+function pickWeighted(core, summer, winter){
+  // core为主，按季节增加命中概率（不强制）
+  // summer/winter在对应季节时有更大概率被抽到
+  const roll = Math.random();
+  if (SEASON === "summer" && summer.length && roll < 0.35) return randomFrom(summer);
+  if (SEASON === "winter" && winter.length && roll < 0.35) return randomFrom(winter);
+  return randomFrom(core);
+}
+function randomFrom(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+
+function pickUnique(getFn, usedNames, maxTry=12){
+  for(let k=0;k<maxTry;k++){
+    const d = getFn();
+    if(!usedNames.has(d.n)){
+      usedNames.add(d.n);
+      return d;
+    }
+  }
+  // 实在重复就返回一个
+  const d = getFn();
+  usedNames.add(d.n);
+  return d;
+}
+
+/* =========================
+   5) 生成：今天 & 本周
+   - 日模式：早+午(荤素)+晚(荤素)  —— 不含汤
+   - 周模式：7天三餐 + 额外安排“汤一周一次”（随机某天晚餐加汤）
+========================= */
+function formatDateISO(d){
+  const y = d.getFullYear();
+  const m = String(d.getMonth()+1).padStart(2,"0");
+  const day = String(d.getDate()).padStart(2,"0");
+  return `${y}-${m}-${day}`;
+}
+function addDays(date, n){
+  const d = new Date(date);
+  d.setDate(d.getDate()+n);
+  return d;
+}
+function weekdayCN(d){
+  return ["周日","周一","周二","周三","周四","周五","周六"][d.getDay()];
+}
+
+function genDayMenu(){
+  const used = new Set();
+  const breakfast = pickUnique(() => randomFrom(DB_BREAKFAST), used);
+
+  const proPool = state.slim ? DB_SLIM_PRO : DB_MEAT_CORE;
+  const vegPoolCore = state.slim ? DB_SLIM_VEG : DB_VEG_CORE;
+
+  const lunchPro = pickUnique(() => pickWeighted(proPool, state.slim?[]:DB_MEAT_SUMMER, state.slim?[]:DB_MEAT_WINTER), used);
+  const lunchVeg = pickUnique(() => pickWeighted(vegPoolCore, state.slim?DB_VEG_SUMMER:DB_VEG_SUMMER, state.slim?DB_VEG_WINTER:DB_VEG_WINTER), used);
+
+  const dinnerPro = pickUnique(() => pickWeighted(proPool, state.slim?[]:DB_MEAT_SUMMER, state.slim?[]:DB_MEAT_WINTER), used);
+  const dinnerVeg = pickUnique(() => pickWeighted(vegPoolCore, state.slim?DB_VEG_SUMMER:DB_VEG_SUMMER, state.slim?DB_VEG_WINTER:DB_VEG_WINTER), used);
+
+  return {
+    dateISO: formatDateISO(new Date()),
+    breakfast,
+    lunch: {pro:lunchPro, veg:lunchVeg},
+    dinner:{pro:dinnerPro, veg:dinnerVeg},
+    soup: null
+  };
+}
+
+function genWeekPlan(){
+  const start = new Date(); // 从今天起算7天
+  const plan = [];
+  const soupDayIndex = Math.floor(Math.random()*7);
+  const soupDish = randomFrom(DB_SOUP);
+
+  for(let i=0;i<7;i++){
+    const d = addDays(start, i);
+    const used = new Set();
+
+    const breakfast = pickUnique(() => randomFrom(DB_BREAKFAST), used);
+
+    const proPool = state.slim ? DB_SLIM_PRO : DB_MEAT_CORE;
+    const vegPoolCore = state.slim ? DB_SLIM_VEG : DB_VEG_CORE;
+
+    const lunchPro = pickUnique(() => pickWeighted(proPool, state.slim?[]:DB_MEAT_SUMMER, state.slim?[]:DB_MEAT_WINTER), used);
+    const lunchVeg = pickUnique(() => pickWeighted(vegPoolCore, DB_VEG_SUMMER, DB_VEG_WINTER), used);
+
+    const dinnerPro = pickUnique(() => pickWeighted(proPool, state.slim?[]:DB_MEAT_SUMMER, state.slim?[]:DB_MEAT_WINTER), used);
+    const dinnerVeg = pickUnique(() => pickWeighted(vegPoolCore, DB_VEG_SUMMER, DB_VEG_WINTER), used);
+
+    const dayObj = {
+      date: d,
+      dateISO: formatDateISO(d),
+      breakfast,
+      lunch:{pro:lunchPro, veg:lunchVeg},
+      dinner:{pro:dinnerPro, veg:dinnerVeg},
+      soup: (i===soupDayIndex) ? soupDish : null
+    };
+    plan.push(dayObj);
+  }
+
+  return { plan, soupDayIndex, soupDish };
+}
+
+/* =========================
+   6) UI：左/右渲染（紧凑一目了然）
+   需求对齐：
+   - 右侧：买菜清单 + 做法（按早/中/晚对应行/对应分组）
+   - 左侧：菜名 + 换一换
+========================= */
+function render(){
+  if(state.mode === "day") renderDay();
+  else if(state.mode === "week") renderWeek();
+  else renderReview();
+}
+
+function dishNameLine(label, dish, onSwap){
+  return `
+    <div class="dishLine">
+      <div>
+        <div class="name">${label}：${dish.n}</div>
+        <div class="meta">${dish.i.slice(0,3).join("、")}${dish.i.length>3?"…":""}</div>
+      </div>
+      <div class="actions">
+        <button class="btn small" onclick="${onSwap}">换一换</button>
+      </div>
+    </div>
+  `;
+}
+function pairLine(label, pro, veg, onSwapPro, onSwapVeg){
+  return `
+    <div class="dishLine">
+      <div style="min-width:0">
+        <div class="name">${label}：${pro.n} + ${veg.n}</div>
+        <div class="meta">荤：${pro.i.slice(0,2).join("、")}${pro.i.length>2?"…":""} ｜ 素：${veg.i.slice(0,2).join("、")}${veg.i.length>2?"…":""}</div>
+      </div>
+      <div class="actions">
+        <button class="btn small" onclick="${onSwapPro}">换荤</button>
+        <button class="btn small secondary" onclick="${onSwapVeg}">换素</button>
+      </div>
+    </div>
+  `;
+}
+
+function rightMealDetails(dateISO, mealKey, title, dishes){
+  // dishes: array of dish objects (1..3)
+  // 右侧：按餐分组：买菜清单 + 做法（不混在一起）
+  const ingredients = [];
+  dishes.forEach(d => d.i.forEach(x => ingredients.push(x)));
+  const uniq = Array.from(new Set(ingredients));
+
+  const checks = uniq.map(item=>{
+    const checked = isChecked(dateISO, mealKey, item) ? "checked" : "";
+    return `
+      <li>
+        <input type="checkbox" ${checked}
+          onchange="setChecked('${dateISO}','${mealKey}','${escapeJS(item)}', this.checked)" />
+        <span>${item}</span>
+      </li>
+    `;
+  }).join("");
+
+  const steps = dishes.map(d=>{
+    const stepLis = d.s.map(x=>`<li>${x}</li>`).join("");
+    return `
+      <div style="margin-top:8px">
+        <div><b>🍳 ${d.n}</b></div>
+        <ul class="list">${stepLis}</ul>
+      </div>
+    `;
+  }).join("");
+
+  return `
+    <div class="card">
+      <div class="sectionTitle">
+        <strong>${title}</strong>
+        <span class="tiny">右侧：买菜 & 做法（按餐）</span>
+      </div>
+
+      <div class="mealBlock">
+        <div class="tiny">🛒 买菜清单（可勾选）</div>
+        <ul class="checklist">${checks}</ul>
+
+        <hr class="divider" />
+
+        <div class="tiny">👩‍🍳 做法（傻瓜版）</div>
+        ${steps}
+      </div>
+    </div>
+  `;
+}
+function escapeJS(s){
+  // 用于checkbox key
+  return String(s).replace(/\\/g,"\\\\").replace(/'/g,"\\'");
+}
+
+/* -------- 日模式 -------- */
+function ensureDayMenu(){
+  if(!state.dayMenu){
+    state.dayMenu = genDayMenu();
+  }
+}
+function renderDay(){
+  ensureDayMenu();
+  const m = state.dayMenu;
+  const dateStr = m.dateISO;
+  const titleTag = state.slim ? `<span class="pill">🥗 瘦瘦</span>` : `<span class="pill">🍚 普通</span>`;
+  const seasonTag = `<span class="pill">${SEASON==="summer"?"🌞 偏夏":"winter"===SEASON?"❄️ 偏冬":"🍃 过渡"}</span>`;
+
+  // 左侧：菜名 + 换
+  left.innerHTML = `
+    <div class="card">
+      <div class="sectionTitle">
+        <strong>📌 今日菜单 <span class="tiny">(${dateStr} ${weekdayCN(new Date())})</span></strong>
+        <div class="row">${titleTag}${seasonTag}</div>
+      </div>
+
+      <div class="row">
+        <button class="btn" onclick="regenDay()">重新生成今天</button>
+        <button class="btn ghost" onclick="recordToday()">✅ 记录今天</button>
+      </div>
+
+      ${dishNameLine("🌅 早餐", m.breakfast, "swapDay('breakfast')")}
+      ${pairLine("🌞 午餐", m.lunch.pro, m.lunch.veg, "swapDay('lunchPro')", "swapDay('lunchVeg')")}
+      ${pairLine("🌙 晚餐", m.dinner.pro, m.dinner.veg, "swapDay('dinnerPro')", "swapDay('dinnerVeg')")}
+
+      <div class="tiny" style="margin-top:10px">
+        提示：汤只在「本周」模式出现（每周一次），日常更省事。
+      </div>
+    </div>
+  `;
+
+  // 右侧：按早中晚显示 买菜+做法（对应分组）
+  right.innerHTML = `
+    <div class="rightGrid">
+      ${rightMealDetails(dateStr, "breakfast", "🌅 早餐", [m.breakfast])}
+      ${rightMealDetails(dateStr, "lunch", "🌞 午餐", [m.lunch.pro, m.lunch.veg])}
+      ${rightMealDetails(dateStr, "dinner", "🌙 晚餐", [m.dinner.pro, m.dinner.veg])}
+    </div>
+  `;
+}
+
+function regenDay(){
+  state.dayMenu = genDayMenu();
+  render();
+}
+function swapDay(kind){
+  const used = new Set();
+  // 先把当前都放进used，避免换出来撞同一天其他菜（尽量）
+  const m = state.dayMenu;
+  used.add(m.breakfast.n);
+  used.add(m.lunch.pro.n); used.add(m.lunch.veg.n);
+  used.add(m.dinner.pro.n); used.add(m.dinner.veg.n);
+
+  const proPool = state.slim ? DB_SLIM_PRO : DB_MEAT_CORE;
+  const vegPoolCore = state.slim ? DB_SLIM_VEG : DB_VEG_CORE;
+
+  if(kind==="breakfast"){
+    m.breakfast = pickUnique(()=>randomFrom(DB_BREAKFAST), used);
+  }
+  if(kind==="lunchPro"){
+    m.lunch.pro = pickUnique(()=>pickWeighted(proPool, state.slim?[]:DB_MEAT_SUMMER, state.slim?[]:DB_MEAT_WINTER), used);
+  }
+  if(kind==="lunchVeg"){
+    m.lunch.veg = pickUnique(()=>pickWeighted(vegPoolCore, DB_VEG_SUMMER, DB_VEG_WINTER), used);
+  }
+  if(kind==="dinnerPro"){
+    m.dinner.pro = pickUnique(()=>pickWeighted(proPool, state.slim?[]:DB_MEAT_SUMMER, state.slim?[]:DB_MEAT_WINTER), used);
+  }
+  if(kind==="dinnerVeg"){
+    m.dinner.veg = pickUnique(()=>pickWeighted(vegPoolCore, DB_VEG_SUMMER, DB_VEG_WINTER), used);
+  }
+  state.dayMenu = m;
+  render();
+}
+
+function recordToday(){
+  ensureDayMenu();
+  const h = loadHistory();
+  h[state.dayMenu.dateISO] = { slim: state.slim, menu: state.dayMenu };
+  saveHistory(h);
+  alert("✅ 已记录到本周回顾（日历）里啦！");
+}
+
+/* -------- 周模式 -------- */
+function ensureWeek(){
+  if(!state.weekPlan){
+    const w = genWeekPlan();
+    state.weekPlan = w.plan;
+    state.weekSoup = { dayIndex: w.soupDayIndex, dish: w.soupDish };
+    state.selectedDayIndex = 0;
+  }
+}
+function renderWeek(){
+  ensureWeek();
+  const plan = state.weekPlan;
+  const soupInfo = state.weekSoup;
+  const modeTag = state.slim ? `<span class="pill">🥗 瘦瘦</span>` : `<span class="pill">🍚 普通</span>`;
+  const seasonTag = `<span class="pill">${SEASON==="summer"?"🌞 偏夏":"winter"===SEASON?"❄️ 偏冬":"🍃 过渡"}</span>`;
+
+  // 左：7天列表（紧凑），点某天右侧就显示那天的买菜+做法
+  const listHtml = plan.map((d, idx)=>{
+    const active = idx===state.selectedDayIndex ? "active" : "";
+    const soupMark = d.soup ? "🍲(有汤)" : "";
+    const meals = `
+      早：${d.breakfast.n}<br/>
+      午：${d.lunch.pro.n} + ${d.lunch.veg.n}<br/>
+      晚：${d.dinner.pro.n} + ${d.dinner.veg.n} ${soupMark}
+    `;
+    return `
+      <div class="dayItem ${active}" onclick="selectWeekDay(${idx})">
+        <div class="dTitle">
+          <strong>${weekdayCN(d.date)} <span class="muted">${d.dateISO}</span></strong>
+          <span class="tiny">${idx===soupInfo.dayIndex ? "🍲 本周汤日" : ""}</span>
+        </div>
+        <div class="dMeals">${meals}</div>
+      </div>
+    `;
+  }).join("");
+
+  left.innerHTML = `
+    <div class="card">
+      <div class="sectionTitle">
+        <strong>📅 本周计划（7天三餐）</strong>
+        <div class="row">${modeTag}${seasonTag}</div>
+      </div>
+
+      <div class="row">
+        <button class="btn" onclick="regenWeek()">重新生成本周</button>
+        <button class="btn ghost" onclick="recordWeekPlan()">✅ 记录本周计划</button>
+      </div>
+
+      <div class="tiny" style="margin-top:8px">
+        说明：汤每周只安排 1 次（减少麻烦）。
+      </div>
+    </div>
+
+    <div class="weekList">${listHtml}</div>
+  `;
+
+  // 右：显示选中那天的「买菜+做法（按早中晚分组）」
+  renderWeekRight();
+}
+
+function selectWeekDay(idx){
+  state.selectedDayIndex = idx;
+  renderWeek();
+}
+
+function renderWeekRight(){
+  const day = state.weekPlan[state.selectedDayIndex];
+  const dateISO = day.dateISO;
+
+  // 右侧：早中晚分组；晚餐如果有汤就一起展示（但仍注意分组）
+  const dinnerDishes = [day.dinner.pro, day.dinner.veg].concat(day.soup ? [day.soup] : []);
+
+  // 右侧顶部：换一换（周模式也需要）
+  const swapCard = `
+    <div class="card">
+      <div class="sectionTitle">
+        <strong>🔁 换一换（只换选中的这一天）</strong>
+        <span class="pill">${weekdayCN(day.date)} ${dateISO}</span>
+      </div>
+      <div class="row">
+        <button class="btn small" onclick="swapWeek('${dateISO}','breakfast')">换早餐</button>
+        <button class="btn small" onclick="swapWeek('${dateISO}','lunchPro')">换午餐荤</button>
+        <button class="btn small secondary" onclick="swapWeek('${dateISO}','lunchVeg')">换午餐素</button>
+        <button class="btn small" onclick="swapWeek('${dateISO}','dinnerPro')">换晚餐荤</button>
+        <button class="btn small secondary" onclick="swapWeek('${dateISO}','dinnerVeg')">换晚餐素</button>
+        ${day.soup ? `<button class="btn small ghost" onclick="swapWeek('${dateISO}','soup')">换汤</button>` : ""}
+      </div>
+      <div class="tiny" style="margin-top:6px">右侧下面会同步更新买菜清单与做法。</div>
+    </div>
+  `;
+
+  right.innerHTML = `
+    <div class="rightGrid">
+      ${swapCard}
+      ${rightMealDetails(dateISO, "breakfast", "🌅 早餐", [day.breakfast])}
+      ${rightMealDetails(dateISO, "lunch", "🌞 午餐", [day.lunch.pro, day.lunch.veg])}
+      ${rightMealDetails(dateISO, "dinner", `🌙 晚餐${day.soup ? "（含本周一次汤）" : ""}`, dinnerDishes)}
+      ${renderWeekTotalShopping()}
+    </div>
+  `;
+}
+
+function regenWeek(){
+  state.weekPlan = null;
+  state.weekSoup = null;
+  ensureWeek();
+  render();
+}
+
+function swapWeek(dateISO, kind){
+  const idx = state.weekPlan.findIndex(x=>x.dateISO===dateISO);
+  if(idx<0) return;
+  const d = state.weekPlan[idx];
+
+  const used = new Set();
+  used.add(d.breakfast.n);
+  used.add(d.lunch.pro.n); used.add(d.lunch.veg.n);
+  used.add(d.dinner.pro.n); used.add(d.dinner.veg.n);
+  if(d.soup) used.add(d.soup.n);
+
+  const proPool = state.slim ? DB_SLIM_PRO : DB_MEAT_CORE;
+  const vegPoolCore = state.slim ? DB_SLIM_VEG : DB_VEG_CORE;
+
+  if(kind==="breakfast"){
+    d.breakfast = pickUnique(()=>randomFrom(DB_BREAKFAST), used);
+  }
+  if(kind==="lunchPro"){
+    d.lunch.pro = pickUnique(()=>pickWeighted(proPool, state.slim?[]:DB_MEAT_SUMMER, state.slim?[]:DB_MEAT_WINTER), used);
+  }
+  if(kind==="lunchVeg"){
+    d.lunch.veg = pickUnique(()=>pickWeighted(vegPoolCore, DB_VEG_SUMMER, DB_VEG_WINTER), used);
+  }
+  if(kind==="dinnerPro"){
+    d.dinner.pro = pickUnique(()=>pickWeighted(proPool, state.slim?[]:DB_MEAT_SUMMER, state.slim?[]:DB_MEAT_WINTER), used);
+  }
+  if(kind==="dinnerVeg"){
+    d.dinner.veg = pickUnique(()=>pickWeighted(vegPoolCore, DB_VEG_SUMMER, DB_VEG_WINTER), used);
+  }
+  if(kind==="soup" && d.soup){
+    d.soup = pickUnique(()=>randomFrom(DB_SOUP), used);
+  }
+
+  state.weekPlan[idx] = d;
+  renderWeek(); // 重新渲染周模式
+}
+
+function recordWeekPlan(){
+  ensureWeek();
+  const h = loadHistory();
+  state.weekPlan.forEach(day=>{
+    h[day.dateISO] = { slim: state.slim, menu: {
+      dateISO: day.dateISO,
+      breakfast: day.breakfast,
+      lunch: day.lunch,
+      dinner: day.dinner,
+      soup: day.soup
+    }};
+  });
+  saveHistory(h);
+  alert("✅ 已把本周7天写入回顾（日历）！");
+}
+
+function renderWeekTotalShopping(){
+  // “本周总清单”（可勾选）——按你说的：紧凑、一目了然
+  // 注意：你要求买菜按早中晚分组，这里额外提供“总清单”方便一次买齐（不强制用）
+  const items = new Set();
+  state.weekPlan.forEach(day=>{
+    day.breakfast.i.forEach(x=>items.add(x));
+    day.lunch.pro.i.forEach(x=>items.add(x));
+    day.lunch.veg.i.forEach(x=>items.add(x));
+    day.dinner.pro.i.forEach(x=>items.add(x));
+    day.dinner.veg.i.forEach(x=>items.add(x));
+    if(day.soup) day.soup.i.forEach(x=>items.add(x));
+  });
+  const list = Array.from(items).sort((a,b)=>a.localeCompare(b,"zh"));
+  const keyDate = state.weekPlan[0].dateISO + "_WEEK";
+  const checks = list.map(item=>{
+    const checked = isChecked(keyDate, "weekAll", item) ? "checked" : "";
+    return `
+      <li>
+        <input type="checkbox" ${checked}
+          onchange="setChecked('${keyDate}','weekAll','${escapeJS(item)}', this.checked)" />
+        <span>${item}</span>
+      </li>
+    `;
+  }).join("");
+
+  return `
+    <div class="card">
+      <div class="sectionTitle">
+        <strong>🧺 本周总买菜清单（可选）</strong>
+        <span class="tiny">想一次买齐用这个</span>
+      </div>
+      <ul class="checklist">${checks}</ul>
+    </div>
+  `;
+}
+
+/* -------- 回顾（日历式） -------- */
+function renderReview(){
+  const h = loadHistory();
+
+  // 取“本周”范围：从周一到周日
+  const today = new Date();
+  const dayOfWeek = today.getDay(); // 0..6, 0=周日
+  const diffToMon = (dayOfWeek === 0 ? -6 : 1 - dayOfWeek);
+  const monday = addDays(today, diffToMon);
+
+  const days = [];
+  for(let i=0;i<7;i++){
+    const d = addDays(monday, i);
+    const iso = formatDateISO(d);
+    days.push({date:d, iso});
+  }
+
+  left.innerHTML = `
+    <div class="card">
+      <div class="sectionTitle">
+        <strong>🗓 本周回顾（日历）</strong>
+        <span class="tiny">记录后会出现在这里</span>
+      </div>
+      <div class="row">
+        <button class="btn secondary" onclick="clearHistoryConfirm()">清空所有记录</button>
+      </div>
+      <div class="tiny" style="margin-top:8px">
+        小提示：在「今天」点“记录今天”，或在「本周」点“记录本周计划”。
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="calendar">
+        ${days.map(d=>{
+          const item = h[d.iso];
+          const dishes = item ? summarizeMenu(item.menu) : "（无记录）";
+          return `
+            <div class="calCell" onclick="openReviewDetail('${d.iso}')">
+              <strong>${weekdayCN(d.date)}</strong>
+              <div class="calDate">${d.iso}</div>
+              <div class="calDishes">${dishes}</div>
+            </div>
+          `;
+        }).join("")}
+      </div>
+    </div>
+  `;
+
+  // 右侧：默认显示今天的详情
+  const todayISO = formatDateISO(new Date());
+  right.innerHTML = `
+    <div class="card">
+      <div class="sectionTitle">
+        <strong>📌 点击日历格子查看详情</strong>
+        <span class="pill">回顾</span>
+      </div>
+      <div class="tiny">你也可以先点“今天/本周”记录，再回来查看。</div>
+      <hr class="divider" />
+      <div class="tiny">（当前默认）</div>
+      ${renderReviewDetail(todayISO)}
+    </div>
+  `;
+}
+
+function summarizeMenu(menu){
+  // 紧凑显示
+  const b = menu.breakfast?.n || "";
+  const lp = menu.lunch?.pro?.n || "";
+  const lv = menu.lunch?.veg?.n || "";
+  const dp = menu.dinner?.pro?.n || "";
+  const dv = menu.dinner?.veg?.n || "";
+  const soup = menu.soup?.n ? ` + ${menu.soup.n}` : "";
+  return `
+    早：${b}<br/>
+    午：${lp} + ${lv}<br/>
+    晚：${dp} + ${dv}${soup}
+  `;
+}
+
+function renderReviewDetail(dateISO){
+  const h = loadHistory();
+  const item = h[dateISO];
+  if(!item){
+    return `<div class="tiny">这天没有记录（去“今天/本周”记录一下就会出现）。</div>`;
+  }
+  const menu = item.menu;
+  const dinnerDishes = [menu.dinner.pro, menu.dinner.veg].concat(menu.soup ? [menu.soup] : []);
+
+  return `
+    <div class="tiny"><b>${dateISO}</b> · ${item.slim ? "🥗 瘦瘦" : "🍚 普通"}</div>
+    ${rightMealDetails(dateISO, "breakfast", "🌅 早餐", [menu.breakfast])}
+    ${rightMealDetails(dateISO, "lunch", "🌞 午餐", [menu.lunch.pro, menu.lunch.veg])}
+    ${rightMealDetails(dateISO, "dinner", `🌙 晚餐${menu.soup ? "（含汤）" : ""}`, dinnerDishes)}
+  `;
+}
+
+function openReviewDetail(dateISO){
+  right.innerHTML = `
+    <div class="rightGrid">
+      <div class="card">
+        <div class="sectionTitle">
+          <strong>📖 回顾详情</strong>
+          <span class="pill">${dateISO}</span>
+        </div>
+        <div class="tiny">右侧依旧按早/中/晚分组，可勾选对照。</div>
+      </div>
+      ${renderReviewDetail(dateISO)}
+    </div>
+  `;
+}
+
+function clearHistoryConfirm(){
+  if(confirm("确定要清空所有记录吗？（不可恢复）")){
+    localStorage.removeItem(LS_KEYS.history);
+    alert("已清空记录。");
+    render();
+  }
+}
+
+/* =========================
+   7) 模式切换 & 瘦瘦
+========================= */
+function setMode(m){
+  state.mode = m;
+  render();
+}
+function toggleSlim(){
+  state.slim = !state.slim;
+  // 切换模式后，自动重生成当日/本周（避免混乱）
+  state.dayMenu = null;
+  state.weekPlan = null;
+  state.weekSoup = null;
+  alert(state.slim ? "🥗 已切换到「瘦瘦」模式" : "🍚 已回到普通模式");
+  render();
+}
+
+/* 初始化：默认生成“今天” */
+function init(){
+  state.mode = "day";
+  state.dayMenu = genDayMenu();
+  render();
+}
+init();
+</script>
+
+</body>
+</html>
